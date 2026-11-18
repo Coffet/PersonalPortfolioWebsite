@@ -1014,13 +1014,19 @@ Install the mode switcher, then switch to the static page before stopping Java a
 install -m 755 /tmp/ppw/deploy/set-nginx-mode.sh /usr/local/sbin/portfolio-site-mode
 sudo bash /usr/local/sbin/portfolio-site-mode forefront
 sudo systemctl stop portfolio.service
+sudo install -m 644 /tmp/ppw/deploy/portfolio.service /etc/systemd/system/portfolio.service
+sudo systemctl daemon-reload
 sudo apt-get update
 apt-cache policy openjdk-17-jre-headless
 sudo apt-get install --only-upgrade openjdk-17-jre-headless
 java -version
 ```
 
-If Ubuntu offers no applicable fixed update, leave the app stopped and use the vendor’s mitigation guidance. Once Java has been updated, start and verify the app, then switch public traffic back to it:
+The updated unit temporarily disables HotSpot's Base64 intrinsic with
+`-XX:-UseBASE64Intrinsics`, following [BellSoft's Java4Shell guidance](https://bell-sw.com/blog/addressing-java4shell-in-liberica-jdk/).
+Keep the option until the installed Ubuntu JRE build is confirmed fixed; check
+the full build identifier rather than assuming every Java 17 build is safe.
+Once Java has been updated, start and verify the app, then switch public traffic back to it:
 
 ```bash
 sudo systemctl start portfolio.service

@@ -37,16 +37,28 @@ sudo systemctl start portfolio.service    # start it again
 # 1. Put the static page up first, so the site never shows a Cloudflare error.
 sudo portfolio-site-mode forefront
 
-# 2. Do the work. The app can be stopped, restarted, or replaced freely now.
+# 2. Install the mitigation and latest Ubuntu JRE package.
 sudo systemctl stop portfolio.service
+sudo install -m 644 /tmp/ppw/deploy/portfolio.service /etc/systemd/system/portfolio.service
+sudo systemctl daemon-reload
 sudo apt-get update
-sudo apt-get install --only-upgrade openjdk-17-jre-headless   # or the WAR swap below
+sudo apt-get install --only-upgrade openjdk-17-jre-headless
+java -version
 sudo systemctl start portfolio.service
 curl -fsS http://127.0.0.1:8080/ >/dev/null && echo app-is-up
 
 # 3. Put the proxy back.
 sudo portfolio-site-mode app
 ```
+
+The service disables HotSpot's Base64 intrinsic with
+`-XX:-UseBASE64Intrinsics`, the temporary Java4Shell mitigation described by
+[BellSoft](https://bell-sw.com/blog/addressing-java4shell-in-liberica-jdk/).
+Keep it enabled until the installed Ubuntu JRE build is confirmed fixed; an
+application restart is required for either a JRE update or this JVM option to
+take effect. `java -version` reports the installed build, but compare its full
+version with the vendor's security guidance rather than relying on the Java 17
+major version alone.
 
 For a WAR swap there is no need to stop the unit by hand:
 
