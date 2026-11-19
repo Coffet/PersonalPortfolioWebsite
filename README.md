@@ -602,7 +602,7 @@ bash /tmp/ppw/deploy/bootstrap-server.sh
 
 This script:
 
-- Installs **JRE 17**, **nginx**, **curl**, **ufw**, **openssl**
+- Installs **patched Java 17** (Amazon Corretto `17.0.21.1.2`), **nginx**, **curl**, **ufw**, **openssl**
 - Creates user `deploy` and `/home/deploy/portfolio-app` plus `storage/`
 - Writes a self-signed cert to `/etc/ssl/cf/` if missing
 - Installs nginx site + security snippet, systemd unit, sudoers
@@ -614,7 +614,7 @@ That clone in `/tmp/ppw` is **scripts only**. It is not the website. Do not poin
 **Did it work?** All of these should look healthy:
 
 ```bash
-java -version                          # OpenJDK 17
+java -version                          # OpenJDK 17.0.21.1 (Corretto build)
 nginx -t                               # syntax is ok
 id deploy                              # uid exists
 test -d /home/deploy/portfolio-app && echo APP_DIR=ok
@@ -650,13 +650,18 @@ git clone --depth 1 https://github.com/Coffet/PersonalPortfolioWebsite.git /tmp/
 **1. Packages, one at a time** (skip any that `dpkg -l` already shows as `ii`):
 
 ```bash
-apt-get install -y openjdk-17-jre-headless
-java -version
-
 apt-get install -y nginx
 nginx -v
 
 apt-get install -y curl ufw openssl
+
+# Patched Java 17: Ubuntu's archive still ships the Java4Shell-affected
+# 17.0.21.0.3 build (CVE-2026-114938), so install Amazon Corretto instead.
+apt-get install -y java-common
+curl -fLO "https://corretto.aws/downloads/resources/17.0.21.1.2/java-17-amazon-corretto-jdk_17.0.21.1.2-1_amd64.deb"
+echo "192bda158cf2d85ae9e8f0bb138f3f34  java-17-amazon-corretto-jdk_17.0.21.1.2-1_amd64.deb" | md5sum -c -
+dpkg -i java-17-amazon-corretto-jdk_17.0.21.1.2-1_amd64.deb
+java -version                          # OpenJDK 17.0.21.1 (Corretto build)
 ```
 
 **2. App user and folders**
@@ -1008,29 +1013,27 @@ ln -sfn /etc/nginx/snippets/portfolio-proxy.conf /etc/nginx/snippets/portfolio-l
 nginx -t && systemctl reload nginx
 ```
 
-Install the mode switcher, then switch to the static page before stopping Java and updating the JRE:
+Install the mode switcher, then put the held page up before stopping Java for maintenance:
 
 ```bash
 install -m 755 /tmp/ppw/deploy/set-nginx-mode.sh /usr/local/sbin/portfolio-site-mode
 sudo bash /usr/local/sbin/portfolio-site-mode forefront
 sudo systemctl stop portfolio.service
-sudo install -m 644 /tmp/ppw/deploy/portfolio.service /etc/systemd/system/portfolio.service
-sudo systemctl daemon-reload
-sudo apt-get update
-apt-cache policy openjdk-17-jre-headless
-sudo apt-get install --only-upgrade openjdk-17-jre-headless
-java -version
 ```
 
-The updated unit temporarily disables HotSpot's Base64 intrinsic with
-`-XX:-UseBASE64Intrinsics`, following [BellSoft's Java4Shell guidance](https://bell-sw.com/blog/addressing-java4shell-in-liberica-jdk/).
-Keep the option until the installed Ubuntu JRE build is confirmed fixed; check
-the full build identifier rather than assuming every Java 17 build is safe.
-Once Java has been updated, start and verify the app, then switch public traffic back to it:
+Runtime and unit updates are covered in
+[docs/MAINTENANCE.md](docs/MAINTENANCE.md#java-runtime-patched-for-java4shell).
+Boxes bootstrapped from this repo since 2026-11-18 install the patched Amazon
+Corretto 17 build (`17.0.21.1`), so the unit no longer carries
+`-XX:-UseBASE64Intrinsics`. If you deliberately stay on Ubuntu's affected
+`17.0.21.0.3` build, add that flag back to `ExecStart` until a fixed build is
+installed.
+
+When the work is done, start and verify the app, then switch public traffic back:
 
 ```bash
 sudo systemctl start portfolio.service
-curl -fsS http://127.0.0.1:8080/ >/dev/null
+curl -fsS http://127.0.0.1:8080/ >/dev/null && echo app-is-up
 sudo bash /usr/local/sbin/portfolio-site-mode app
 ```
 

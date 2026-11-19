@@ -6,7 +6,11 @@ After=network.target
 User=deploy
 Group=deploy
 WorkingDirectory=/home/deploy/portfolio-app
-ExecStart=/usr/bin/java -XX:-UseBASE64Intrinsics -Xms256m -Xmx768m -jar /home/deploy/portfolio-app/portfolio.war
+# /usr/bin/java must be the patched Amazon Corretto 17 runtime installed by
+# deploy/bootstrap-server.sh (Java4Shell / CVE-2026-114938 needs 17.0.21.1+).
+# If you deliberately fall back to Ubuntu's JRE before it ships a fixed build,
+# add -XX:-UseBASE64Intrinsics to ExecStart and daemon-reload.
+ExecStart=/usr/bin/java -Xms256m -Xmx768m -jar /home/deploy/portfolio-app/portfolio.war
 SuccessExitStatus=143
 Restart=on-failure
 RestartSec=5
