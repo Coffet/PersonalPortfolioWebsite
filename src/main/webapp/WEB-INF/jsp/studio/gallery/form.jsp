@@ -37,14 +37,14 @@
 
                 <div class="composer__stage">
                     <label class="visually-hidden" for="title">Title</label>
-                    <input class="composer__title" id="title" name="title" value="${entry.title}" required maxlength="120"
+                    <input class="composer__title" id="title" name="title" value="<c:out value='${entry.title}'/>" required maxlength="120"
                            placeholder="Entry title" ${entry.id == 0 ? 'autofocus' : ''}>
 
                     <div class="field">
                         <label for="introText">Intro <span class="hint">(optional)</span></label>
                         <textarea class="composer__lede" id="introText" name="introText" maxlength="280" rows="2"
                                   data-autogrow data-count-input="introText"
-                                  placeholder="A short intro under the title">${entry.introText}</textarea>
+                                  placeholder="A short intro under the title"><c:out value="${entry.introText}"/></textarea>
                     </div>
 
                     <div class="field">
@@ -75,7 +75,7 @@
                     <div class="field">
                         <label for="body">Notes <span class="hint">(optional)</span></label>
                         <textarea class="composer__body" id="body" name="body" rows="8" data-autogrow
-                                  placeholder="Process notes, context, whatever belongs with the images">${entry.body}</textarea>
+                                  placeholder="Process notes, context, whatever belongs with the images"><c:out value="${entry.body}"/></textarea>
                     </div>
                 </div>
 
@@ -110,7 +110,7 @@
                         </div>
                         <div class="field">
                             <label for="category">Tags</label>
-                            <input id="category" name="category" value="${entry.category}" maxlength="80" placeholder="UI, Motion, Study">
+                            <input id="category" name="category" value="<c:out value='${entry.category}'/>" maxlength="80" placeholder="UI, Motion, Study">
                             <p class="hint">Separate with commas. Tags show after someone opens the entry, not on the gallery grid.</p>
                         </div>
                         <div class="field">

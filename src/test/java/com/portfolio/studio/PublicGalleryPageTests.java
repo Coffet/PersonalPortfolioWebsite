@@ -1,6 +1,10 @@
 package com.portfolio.studio;
 
 import java.io.IOException;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Base64;
@@ -13,6 +17,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
@@ -20,13 +25,14 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.web.multipart.MultipartFile;
 
 import static org.hamcrest.Matchers.hasSize;
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.forwardedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.model;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.view;
 
-@SpringBootTest
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @AutoConfigureMockMvc
 class PublicGalleryPageTests {
 
@@ -42,6 +48,9 @@ class PublicGalleryPageTests {
 
     @Autowired
     private PortfolioService portfolioService;
+
+    @LocalServerPort
+    private int port;
 
     @DynamicPropertySource
     static void overrideProperties(DynamicPropertyRegistry registry) {
@@ -80,6 +89,42 @@ class PublicGalleryPageTests {
             .andExpect(model().attributeExists("featuredEntry"))
             .andExpect(model().attribute("galleryEntries", hasSize(2)))
             .andExpect(model().attributeDoesNotExist("showGalleryFilters", "galleryCategories"));
+    }
+
+    @Test
+    void publicGalleryEscapesEntryContentBeforeRendering() throws Exception {
+        GalleryEntry entry = new GalleryEntry();
+        entry.setTitle("<em>Gallery title</em>");
+        entry.setCategory("<strong>Gallery tag");
+        entry.setIntroText("<i>Gallery intro</i>");
+        entry.setBody("<b>Gallery notes</b>");
+        entry.setPublished(true);
+        long entryId = portfolioService.saveGalleryEntry(entry, null);
+
+        HttpClient client = HttpClient.newHttpClient();
+        String detailHtml = getPage(client, "/gallery/" + entryId);
+        String indexHtml = getPage(client, "/gallery");
+
+        assertThat(detailHtml)
+            .contains("&lt;em&gt;Gallery title&lt;/em&gt;")
+            .contains("&lt;strong&gt;Gallery tag")
+            .contains("&lt;i&gt;Gallery intro&lt;/i&gt;")
+            .contains("&lt;b&gt;Gallery notes&lt;/b&gt;")
+            .doesNotContain("<em>Gallery title</em>")
+            .doesNotContain("<b>Gallery notes</b>");
+        assertThat(indexHtml)
+            .contains("&lt;em&gt;Gallery title&lt;/em&gt;")
+            .contains("&lt;i&gt;Gallery intro&lt;/i&gt;")
+            .doesNotContain("<em>Gallery title</em>");
+    }
+
+    private String getPage(HttpClient client, String path) throws Exception {
+        HttpResponse<String> response = client.send(
+            HttpRequest.newBuilder(URI.create("http://localhost:" + port + path)).GET().build(),
+            HttpResponse.BodyHandlers.ofString()
+        );
+        assertThat(response.statusCode()).isEqualTo(200);
+        return response.body();
     }
 
     private void savePublished(String title, String category, String intro) {

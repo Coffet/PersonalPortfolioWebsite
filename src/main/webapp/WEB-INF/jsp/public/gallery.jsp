@@ -36,10 +36,10 @@
                             <button type="button"
                                     class="gallery-featured__frame"
                                     data-gallery-viewer
-                                    aria-label="View pictures for ${featuredEntry.title}">
+                                    aria-label="View pictures for <c:out value='${featuredEntry.title}'/>">
                                 <c:forEach items="${featuredEntry.media}" var="media">
                                     <img src="${ctx}${media.filePath}"
-                                         alt="${empty media.altText ? featuredEntry.title : media.altText}"
+                                         alt="<c:out value='${empty media.altText ? featuredEntry.title : media.altText}'/>"
                                          class="${media.id eq featuredPic.id ? 'gallery-featured__image' : ''}"
                                          <c:if test="${media.id ne featuredPic.id}">hidden</c:if>
                                          decoding="async">
@@ -48,11 +48,11 @@
                         </c:if>
                         <div class="gallery-featured__body">
                             <h2 class="gallery-featured__title" id="featured-title">
-                                <a href="${ctx}/gallery/${featuredEntry.id}">${featuredEntry.title}</a>
+                                <a href="${ctx}/gallery/${featuredEntry.id}"><c:out value="${featuredEntry.title}"/></a>
                             </h2>
                             <c:if test="${not empty featuredEntry.introText or not empty featuredEntry.displayDate}">
                                 <p class="gallery-featured__text">
-                                    <c:if test="${not empty featuredEntry.introText}">${featuredEntry.introText}</c:if><c:if test="${not empty featuredEntry.introText and not empty featuredEntry.displayDate}"> &middot; </c:if><c:if test="${not empty featuredEntry.displayDate}">${featuredEntry.displayDate}</c:if>
+                                    <c:if test="${not empty featuredEntry.introText}"><c:out value="${featuredEntry.introText}"/></c:if><c:if test="${not empty featuredEntry.introText and not empty featuredEntry.displayDate}"> &middot; </c:if><c:if test="${not empty featuredEntry.displayDate}"><c:out value="${featuredEntry.displayDate}"/></c:if>
                                 </p>
                             </c:if>
                         </div>
@@ -77,10 +77,10 @@
                                         <button type="button"
                                                 class="gallery-tile__frame"
                                                 data-gallery-viewer
-                                                aria-label="View pictures for ${entry.title}">
+                                                aria-label="View pictures for <c:out value='${entry.title}'/>">
                                             <c:forEach items="${entry.media}" var="media" varStatus="mediaStatus">
                                                 <img src="${ctx}${media.filePath}"
-                                                     alt="${empty media.altText ? entry.title : media.altText}"
+                                                     alt="<c:out value='${empty media.altText ? entry.title : media.altText}'/>"
                                                      class="${media.id eq entry.coverMedia.id ? 'gallery-tile__image' : ''}"
                                                      <c:if test="${media.id ne entry.coverMedia.id}">hidden</c:if>
                                                      <c:if test="${status.index gt 1 or mediaStatus.index gt 0}">loading="lazy"</c:if>
@@ -90,11 +90,11 @@
                                     </c:if>
                                     <div class="gallery-tile__body">
                                         <h2 class="gallery-tile__title">
-                                            <a href="${ctx}/gallery/${entry.id}">${entry.title}</a>
+                                            <a href="${ctx}/gallery/${entry.id}"><c:out value="${entry.title}"/></a>
                                         </h2>
                                         <c:if test="${not empty entry.introText or not empty entry.displayDate}">
                                             <p class="gallery-tile__text">
-                                                <c:if test="${not empty entry.introText}">${entry.introText}</c:if><c:if test="${not empty entry.introText and not empty entry.displayDate}"> &middot; </c:if><c:if test="${not empty entry.displayDate}">${entry.displayDate}</c:if>
+                                                <c:if test="${not empty entry.introText}"><c:out value="${entry.introText}"/></c:if><c:if test="${not empty entry.introText and not empty entry.displayDate}"> &middot; </c:if><c:if test="${not empty entry.displayDate}"><c:out value="${entry.displayDate}"/></c:if>
                                             </p>
                                         </c:if>
                                     </div>

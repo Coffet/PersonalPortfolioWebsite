@@ -26,19 +26,19 @@
             <section class="page-intro">
                 <div class="detail-meta">
                     <c:forEach items="${entry.tags}" var="tag">
-                        <span class="gallery-card__tag">${tag}</span>
+                        <span class="gallery-card__tag"><c:out value="${tag}"/></span>
                     </c:forEach>
                     <span>${empty entry.publishedAt ? 'Published' : fn:substring(entry.publishedAt, 0, 10)}</span>
                 </div>
-                <h1 class="detail-title">${entry.title}</h1>
+                <h1 class="detail-title"><c:out value="${entry.title}"/></h1>
                 <c:if test="${not empty entry.introText}">
-                    <p class="detail-copy">${entry.introText}</p>
+                    <p class="detail-copy"><c:out value="${entry.introText}"/></p>
                 </c:if>
             </section>
 
             <c:if test="${not empty entry.body}">
                 <section class="detail-richtext">
-                    <p>${entry.body}</p>
+                    <p><c:out value="${entry.body}"/></p>
                 </section>
             </c:if>
 
@@ -46,7 +46,7 @@
                 <div class="gallery-stage" data-gallery-stage>
                     <c:forEach items="${entry.media}" var="media" varStatus="mediaStatus">
                         <img src="${ctx}${media.filePath}"
-                             alt="${empty media.altText ? entry.title : media.altText}"
+                             alt="<c:out value='${empty media.altText ? entry.title : media.altText}'/>"
                              decoding="async"
                              <c:if test="${not mediaStatus.first}">hidden</c:if>>
                     </c:forEach>
