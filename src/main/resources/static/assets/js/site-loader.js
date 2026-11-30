@@ -33,7 +33,7 @@
             console.error('Unable to load the spinning chip GIF.');
             resolve();
         }, { once: true });
-        image.src = 'https://media1.tenor.com/m/6CMUVBh0H-cAAAAC/chips-potato-chips.gif';
+        image.src = new URL('assets/images/potato-chip.gif', document.baseURI).toString();
     });
 
     const ready = pageReady.then(() => new Promise((resolve) => {
