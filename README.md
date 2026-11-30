@@ -313,6 +313,9 @@ What is in the repo — not a wish list.
 
 No React. No SPA. Uploads: 10 MB per file, 50 MB per request. Login lock: 5 failures, 15 minutes.
 
+On the first home visit in a session, the chip loader stays up until the page finishes loading, spins for three more seconds, then leads into the intro. The [spinning chip GIF](https://tenor.com/view/chips-potato-chips-spinning-gif-27138427) is served by Tenor; a CSS chip appears while it loads or if it is unavailable. Reduced-motion visitors skip the animation.
+The CMS dashboard's **Homepage intro** setting lets you choose the original animation or the potato-chip version, and turn the intro on or off. The potato-chip version is selected and enabled by default. Switching versions allows the newly selected intro to play in the current browser session.
+
 ---
 
 ## Routes

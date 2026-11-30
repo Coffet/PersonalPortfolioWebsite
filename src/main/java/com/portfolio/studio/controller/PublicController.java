@@ -24,6 +24,10 @@ public class PublicController {
     @GetMapping("/")
     public String home(Model model) {
         model.addAttribute("pageTitle", "Portfolio");
+        boolean introEnabled = portfolioService.isIntroEnabled();
+        model.addAttribute("introEnabled", introEnabled);
+        model.addAttribute("introVariant", portfolioService.getIntroVariant().getValue());
+        model.addAttribute("headerSettled", !introEnabled);
         model.addAttribute("workProjectsJson", objectMapper.writeValueAsString(portfolioService.buildWorkProjectsMap()));
         model.addAttribute("galleryEntries", portfolioService.listPublishedGalleryEntries());
         model.addAttribute("blogPosts", portfolioService.listPublishedBlogPosts());

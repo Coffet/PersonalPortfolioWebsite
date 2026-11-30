@@ -20,6 +20,7 @@ import com.portfolio.studio.model.BlogPost;
 import com.portfolio.studio.model.CmsUser;
 import com.portfolio.studio.model.GalleryEntry;
 import com.portfolio.studio.model.GalleryMedia;
+import com.portfolio.studio.model.IntroVariant;
 import com.portfolio.studio.model.Project;
 import com.portfolio.studio.model.ProjectMedia;
 import org.slf4j.Logger;
@@ -592,6 +593,44 @@ public class PortfolioService {
             workProjects.put(String.valueOf(project.getId()), view);
         }
         return workProjects;
+    }
+
+    public IntroVariant getIntroVariant() {
+        String value = jdbcTemplate.queryForObject(
+            "SELECT setting_value FROM site_settings WHERE setting_key = 'intro_variant'", String.class
+        );
+        return IntroVariant.fromValue(value);
+    }
+
+    public boolean isIntroEnabled() {
+        String value = jdbcTemplate.queryForObject(
+            "SELECT setting_value FROM site_settings WHERE setting_key = 'intro_enabled'", String.class
+        );
+        if ("1".equals(value)) {
+            return true;
+        }
+        if ("0".equals(value)) {
+            return false;
+        }
+        throw new IllegalStateException("Invalid homepage intro setting: " + value);
+    }
+
+    @Transactional
+    public void setIntroSettings(boolean enabled, IntroVariant variant, String username, String ipAddress) {
+        if (jdbcTemplate.update(
+            "UPDATE site_settings SET setting_value = ?, updated_at = CURRENT_TIMESTAMP WHERE setting_key = 'intro_enabled'",
+            enabled ? "1" : "0"
+        ) != 1) {
+            throw new IllegalStateException("Homepage intro setting is missing.");
+        }
+        if (jdbcTemplate.update(
+            "UPDATE site_settings SET setting_value = ?, updated_at = CURRENT_TIMESTAMP WHERE setting_key = 'intro_variant'",
+            variant.getValue()
+        ) != 1) {
+            throw new IllegalStateException("Homepage intro variant is missing.");
+        }
+        logAudit(username, "INTRO_SETTING_CHANGED", "site_settings", "1",
+            "Homepage intro " + (enabled ? "enabled" : "disabled") + "; variant: " + variant.getValue(), ipAddress);
     }
 
     public Map<String, Long> loadDashboardCounts() {

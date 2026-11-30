@@ -288,6 +288,16 @@ body.has-settled-header {
     overflow-x: hidden;
 }
 
+body.intro-fallback #main-content {
+    display: block;
+    opacity: 1;
+}
+
+body.intro-fallback .fade-up {
+    opacity: 1;
+    transform: none;
+}
+
 body.has-settled-header #header,
 body.has-settled-header .header-bg {
     height: 75px;

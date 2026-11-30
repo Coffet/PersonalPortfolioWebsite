@@ -2,11 +2,13 @@ package com.portfolio.studio.controller;
 
 import java.util.Map;
 
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
 import jakarta.validation.Valid;
 
 import com.portfolio.studio.model.BlogPost;
 import com.portfolio.studio.model.GalleryEntry;
+import com.portfolio.studio.model.IntroVariant;
 import com.portfolio.studio.model.Project;
 import com.portfolio.studio.service.MediaStorageService;
 import com.portfolio.studio.service.PortfolioService;
@@ -75,7 +77,22 @@ public class StudioController {
         model.addAttribute("draftGallery", portfolioService.listDraftGalleryEntries());
         model.addAttribute("draftPosts", portfolioService.listDraftBlogPosts());
         model.addAttribute("recentAudit", portfolioService.listRecentAuditEntries());
+        model.addAttribute("introEnabled", portfolioService.isIntroEnabled());
+        model.addAttribute("introVariant", portfolioService.getIntroVariant().getValue());
         return "studio/dashboard/index";
+    }
+
+    @PostMapping("/cmsmgmnt/dashboard/intro")
+    public String updateIntro(
+        @RequestParam(name = "enabled", defaultValue = "false") boolean enabled,
+        @RequestParam(name = "variant") IntroVariant variant,
+        Authentication authentication,
+        HttpServletRequest request,
+        RedirectAttributes redirectAttributes
+    ) {
+        portfolioService.setIntroSettings(enabled, variant, authentication.getName(), request.getRemoteAddr());
+        flashSaved(redirectAttributes, "Homepage intro settings saved.");
+        return "redirect:/cmsmgmnt/dashboard";
     }
 
     @GetMapping("/cmsmgmnt/projects")

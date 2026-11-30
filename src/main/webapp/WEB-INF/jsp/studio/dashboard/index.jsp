@@ -23,6 +23,33 @@
                 </div>
             </header>
 
+            <section class="panel intro-setting" aria-labelledby="intro-setting-title">
+                <div class="panel__head">
+                    <div class="intro-setting__heading">
+                        <h2 id="intro-setting-title">Homepage intro</h2>
+                        <p>Choose the animation shown on the first homepage visit per session.</p>
+                    </div>
+                    <form class="intro-setting__form" method="post" action="${ctx}/cmsmgmnt/dashboard/intro">
+                        <input type="hidden" name="${_csrf.parameterName}" value="${_csrf.token}">
+                        <label class="switch">
+                            <input type="checkbox" name="enabled" value="true" ${introEnabled ? 'checked' : ''}>
+                            <span class="switch__ui" aria-hidden="true"></span>
+                            <span class="switch__copy"><strong>Enable intro</strong><span>Applies to the public homepage</span></span>
+                        </label>
+                        <div class="intro-setting__controls">
+                            <div class="field">
+                                <label for="intro-variant">Intro version</label>
+                                <select id="intro-variant" name="variant">
+                                    <option value="ORIGINAL" ${introVariant eq 'original' ? 'selected' : ''}>Original</option>
+                                    <option value="CHIPS" ${introVariant eq 'chips' ? 'selected' : ''}>Potato chip</option>
+                                </select>
+                            </div>
+                            <button class="btn-ghost" type="submit">Save</button>
+                        </div>
+                    </form>
+                </div>
+            </section>
+
             <section class="stats" aria-label="Content at a glance">
                 <article class="stat">
                     <p class="stat__label">

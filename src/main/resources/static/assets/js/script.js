@@ -1,4 +1,17 @@
 document.addEventListener('DOMContentLoaded', () => {
+    window.portfolioIntroStarted = true;
+    const introEnabled = document.body.dataset.introEnabled === 'true';
+    const introVariant = document.body.dataset.introVariant;
+    if (introEnabled && introVariant === 'chips' && !window.portfolioLoader) {
+        console.error('Unable to load the portfolio loader.');
+        document.getElementById('site-loader')?.remove();
+    }
+    if (typeof gsap === 'undefined' || typeof ScrollTrigger === 'undefined') {
+        console.error('Portfolio animations could not load; showing the page without animation.');
+        document.body.classList.add('has-settled-header', 'intro-fallback');
+        window.portfolioLoader?.remove();
+        return;
+    }
     const projectDataScript = document.getElementById('work-projects-data');
     let WORK_PROJECTS = {};
     if (projectDataScript?.textContent?.trim()) {
@@ -44,10 +57,13 @@ document.addEventListener('DOMContentLoaded', () => {
     const INTRO_KEY = 'portfolioIntroAt';
     localStorage.removeItem(INTRO_KEY);
 
-    const shouldSkipIntro = () => Boolean(sessionStorage.getItem(INTRO_KEY));
+    const shouldSkipIntro = () => {
+        const playedVariant = sessionStorage.getItem(INTRO_KEY);
+        return playedVariant === introVariant || (playedVariant === '1' && introVariant === 'chips');
+    };
 
     const markIntroPlayed = () => {
-        sessionStorage.setItem(INTRO_KEY, '1');
+        sessionStorage.setItem(INTRO_KEY, introVariant);
         localStorage.removeItem(INTRO_KEY);
     };
 
@@ -775,13 +791,22 @@ document.addEventListener('DOMContentLoaded', () => {
         restoreTicker();
         introTl?.kill();
         introTl = null;
+        window.portfolioLoader?.remove();
         snapToTopbar();
         markIntroPlayed();
     };
 
-    if (shouldSkipIntro()) {
+    if (!introEnabled || shouldSkipIntro()) {
+        window.portfolioLoader?.remove();
         snapToTopbar();
         introFinished = true;
+    } else if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        const loaderReady = window.portfolioLoader?.ready || Promise.resolve();
+        loaderReady.then(() => {
+            window.portfolioLoader?.remove();
+            snapToTopbar();
+            introFinished = true;
+        });
     } else {
         introTl = gsap.timeline({
             paused: true,
@@ -795,60 +820,74 @@ document.addEventListener('DOMContentLoaded', () => {
             yPercent: -50,
         });
 
-        // Step 1: Black screen, logo breathes
-        introTl.to(logo, {
-            opacity: 1,
-            duration: 1.5,
-            ease: "power2.inOut",
-            delay: 0.2
-        })
-        .to(logo, {
-            opacity: 0.3,
-            duration: 1.2,
-            yoyo: true,
-            repeat: 1,
-            ease: "power1.inOut"
-        });
-
-        if (!isMobile) {
-            // Step 2: Transition to 40% on left side
-            introTl.to(headerBg, {
-                width: '40vw',
-                duration: 0.8,
-                ease: "expo.inOut"
-            }, "+=0.2")
+        if (introVariant === 'original') {
+            introTl.to(logo, {
+                opacity: 1,
+                duration: 1.5,
+                ease: "power2.inOut",
+                delay: 0.2
+            })
             .to(logo, {
-                left: '20vw',
-                duration: 0.8,
-                ease: "expo.inOut"
-            }, "<")
-
-            // Step 3: Right side transitions 4 colors one by one
-            .to('.c1', { left: '40vw', duration: 0.25, ease: "power2.out" })
-            .set('.c2', { left: '40vw' })
-            .to('.c2', { left: '55vw', duration: 0.25, ease: "power2.out" })
-            .set('.c3', { left: '55vw' })
-            .to('.c3', { left: '70vw', duration: 0.25, ease: "power2.out" })
-            .set('.c4', { left: '70vw' })
-            .to('.c4', { left: '85vw', duration: 0.25, ease: "power2.out" })
-
-            // Step 4: Black takes over completely
-            .set(headerBg, { zIndex: 6 }, "+=0.4")
-            .to(headerBg, {
-                width: '100vw',
+                opacity: 0.3,
                 duration: 1.2,
-                ease: "power3.inOut"
-            }, "<")
+                yoyo: true,
+                repeat: 1,
+                ease: "power1.inOut"
+            });
+
+            if (!isMobile) {
+                introTl.to(headerBg, {
+                    width: '40vw',
+                    duration: 0.8,
+                    ease: "expo.inOut"
+                }, "+=0.2")
+                .to(logo, {
+                    left: '20vw',
+                    duration: 0.8,
+                    ease: "expo.inOut"
+                }, "<")
+                .to('.c1', { left: '40vw', duration: 0.25, ease: "power2.out" })
+                .set('.c2', { left: '40vw' })
+                .to('.c2', { left: '55vw', duration: 0.25, ease: "power2.out" })
+                .set('.c3', { left: '55vw' })
+                .to('.c3', { left: '70vw', duration: 0.25, ease: "power2.out" })
+                .set('.c4', { left: '70vw' })
+                .to('.c4', { left: '85vw', duration: 0.25, ease: "power2.out" })
+                .set(headerBg, { zIndex: 6 }, "+=0.4")
+                .to(headerBg, {
+                    width: '100vw',
+                    duration: 1.2,
+                    ease: "power3.inOut"
+                }, "<")
+                .to(logo, {
+                    left: '50vw',
+                    duration: 1.2,
+                    ease: "power3.inOut"
+                }, "<");
+            }
+
+            introTl.set(colorPanels, { display: "none" }, isMobile ? "+=0.2" : "+=1.0");
+        } else {
+            introTl.set(headerBg, { width: 0 })
+            .set(colorPanels, { left: '100vw', width: '100vw' })
+            .to(colorPanels, {
+                left: '-100vw',
+                duration: 1.8,
+                stagger: 0.22,
+                ease: 'power2.inOut'
+            })
+            .set(colorPanels, { display: 'none' })
+            .set(headerBg, { width: '100vw' })
             .to(logo, {
-                left: '50vw',
-                duration: 1.2,
-                ease: "power3.inOut"
-            }, "<")
+                opacity: 1,
+                duration: 1.5,
+                ease: 'power2.inOut'
+            })
+            .to({}, { duration: 0.6 })
+            .set(colorPanels, { display: "none" });
         }
 
-        // Step 5: Transition to topbar
-        introTl.set(colorPanels, { display: "none" }, isMobile ? "+=0.2" : "+=1.0")
-        .to(header, {
+        introTl.to(header, {
             height: headerHeight,
             duration: 1.2,
             ease: "power3.inOut"
@@ -891,6 +930,13 @@ document.addEventListener('DOMContentLoaded', () => {
 
         if (document.hidden) {
             silentCompleteIntro();
+        } else if (introVariant === 'chips') {
+            const loaderReady = window.portfolioLoader?.ready || Promise.resolve();
+            loaderReady.then(() => new Promise((resolve) => window.setTimeout(resolve, 3000)))
+                .then(() => window.portfolioLoader?.leave())
+                .then(() => {
+                    if (!introFinished) introTl.play();
+                });
         } else {
             introTl.play();
         }

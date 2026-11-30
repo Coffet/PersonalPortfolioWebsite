@@ -927,6 +927,43 @@ svg {
 }
 
 /* ============================================================ dashboard */
+.intro-setting {
+    margin-bottom: 22px;
+}
+
+.intro-setting .panel__head {
+    align-items: flex-start;
+    gap: 24px;
+    border-bottom: 0;
+}
+
+.intro-setting__heading {
+    flex: 1 1 260px;
+}
+
+.intro-setting__form {
+    display: flex;
+    flex: 1 1 280px;
+    flex-direction: column;
+    gap: 16px;
+    max-width: 420px;
+}
+
+.intro-setting__controls {
+    display: flex;
+    align-items: flex-end;
+    gap: 12px;
+}
+
+.intro-setting__controls .field {
+    flex: 1 1 auto;
+}
+
+.intro-setting__controls .field select,
+.intro-setting__controls .btn-ghost {
+    height: 44px;
+}
+
 .stats {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));

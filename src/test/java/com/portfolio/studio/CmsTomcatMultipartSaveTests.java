@@ -70,6 +70,49 @@ class CmsTomcatMultipartSaveTests {
     }
 
     @Test
+    void homepageIntroSettingRendersAndPersistsThroughCms() throws Exception {
+        CookieManager cookies = new CookieManager(null, CookiePolicy.ACCEPT_ALL);
+        HttpClient client = HttpClient.newBuilder()
+            .cookieHandler(cookies)
+            .followRedirects(HttpClient.Redirect.NEVER)
+            .connectTimeout(Duration.ofSeconds(10))
+            .build();
+
+        String loginCsrf = csrfToken(get(client, "/cmsmgmnt/sign-in").body());
+        assertThat(postForm(client, "/cmsmgmnt/sign-in", Map.of(
+            "username", OWNER_USERNAME, "password", OWNER_PASSWORD, "_csrf", loginCsrf
+        )).statusCode()).isEqualTo(302);
+
+        String dashboard = get(client, "/cmsmgmnt/dashboard").body();
+        assertThat(dashboard).contains("Homepage intro", "name=\"enabled\" value=\"true\" checked",
+            "value=\"CHIPS\" selected", "value=\"ORIGINAL\"");
+        assertThat(postForm(client, "/cmsmgmnt/dashboard/intro", Map.of(
+            "_csrf", csrfToken(dashboard), "variant", "ORIGINAL"
+        )).statusCode()).isEqualTo(302);
+
+        dashboard = get(client, "/cmsmgmnt/dashboard").body();
+        assertThat(dashboard).contains("value=\"ORIGINAL\" selected")
+            .doesNotContain("name=\"enabled\" value=\"true\" checked");
+        assertThat(get(client, "/").body())
+            .contains("data-intro-enabled=\"false\"")
+            .doesNotContain("id=\"site-loader\"");
+
+        assertThat(postForm(client, "/cmsmgmnt/dashboard/intro", Map.of(
+            "_csrf", csrfToken(dashboard), "enabled", "true", "variant", "ORIGINAL"
+        )).statusCode()).isEqualTo(302);
+        assertThat(get(client, "/").body())
+            .contains("data-intro-enabled=\"true\"", "data-intro-variant=\"original\"")
+            .doesNotContain("id=\"site-loader\"");
+
+        dashboard = get(client, "/cmsmgmnt/dashboard").body();
+        assertThat(postForm(client, "/cmsmgmnt/dashboard/intro", Map.of(
+            "_csrf", csrfToken(dashboard), "enabled", "true", "variant", "CHIPS"
+        )).statusCode()).isEqualTo(302);
+        assertThat(get(client, "/").body())
+            .contains("data-intro-variant=\"chips\"", "id=\"site-loader\"");
+    }
+
+    @Test
     void savingFullProjectComposerFormDoesNotHitTomcatPartLimit() throws Exception {
         CookieManager cookies = new CookieManager(null, CookiePolicy.ACCEPT_ALL);
         HttpClient client = HttpClient.newBuilder()

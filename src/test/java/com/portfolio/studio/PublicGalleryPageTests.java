@@ -7,11 +7,13 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.sql.DriverManager;
 import java.util.Base64;
 import java.util.Comparator;
 
 import com.portfolio.studio.model.GalleryEntry;
 import com.portfolio.studio.service.PortfolioService;
+import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -19,16 +21,22 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.web.multipart.MultipartFile;
 
 import static org.hamcrest.Matchers.hasSize;
+import static org.hamcrest.Matchers.containsString;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.forwardedUrl;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.model;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.view;
 
@@ -75,6 +83,102 @@ class PublicGalleryPageTests {
                     }
                 });
         }
+    }
+
+    @Test
+    void homeLoaderAndStylesAreAvailable() throws Exception {
+        mockMvc.perform(get("/assets/js/site-loader.js"))
+            .andExpect(status().isOk());
+        mockMvc.perform(get("/"))
+            .andExpect(header().string("Content-Security-Policy", containsString("https://media1.tenor.com")));
+        assertThat(getPage(HttpClient.newHttpClient(), "/"))
+            .contains("id=\"site-loader\"")
+            .contains("/assets/js/site-loader.js?v=4")
+            .contains("href=\"/assets/css/style.css?v=21\"")
+            .doesNotContain("onload=\"", "onerror=\"");
+    }
+
+    @Test
+    void introMigrationPreservesExistingSiteSettings() throws Exception {
+        String databaseUrl = "jdbc:sqlite:" + TEST_ROOT.resolve("existing-settings.db").toString().replace("\\", "/");
+        Flyway.configure().dataSource(databaseUrl, null, null).mixed(true).target("3").load().migrate();
+        try (var connection = DriverManager.getConnection(databaseUrl);
+             var statement = connection.createStatement()) {
+            statement.executeUpdate("INSERT INTO site_settings (setting_key, setting_value) VALUES ('intro_variant', 'original')");
+        }
+
+        Flyway.configure().dataSource(databaseUrl, null, null).mixed(true).load().migrate();
+        try (var connection = DriverManager.getConnection(databaseUrl);
+             var statement = connection.createStatement();
+             var result = statement.executeQuery(
+                 "SELECT setting_key, setting_value FROM site_settings ORDER BY setting_key")) {
+            assertThat(result.next()).isTrue();
+            assertThat(result.getString("setting_key")).isEqualTo("intro_enabled");
+            assertThat(result.getString("setting_value")).isEqualTo("1");
+            assertThat(result.next()).isTrue();
+            assertThat(result.getString("setting_key")).isEqualTo("intro_variant");
+            assertThat(result.getString("setting_value")).isEqualTo("original");
+            assertThat(result.next()).isFalse();
+        }
+    }
+
+    @Test
+    @WithMockUser(username = "owner", roles = "OWNER")
+    void ownerCanDisableAndReenableHomepageIntro() throws Exception {
+        assertThat(portfolioService.isIntroEnabled()).isTrue();
+        mockMvc.perform(get("/cmsmgmnt/dashboard"))
+            .andExpect(model().attribute("introEnabled", true));
+        mockMvc.perform(post("/cmsmgmnt/dashboard/intro").param("variant", "CHIPS").with(csrf()))
+            .andExpect(redirectedUrl("/cmsmgmnt/dashboard"));
+
+        assertThat(portfolioService.isIntroEnabled()).isFalse();
+        assertThat(getPage(HttpClient.newHttpClient(), "/"))
+            .contains("data-intro-enabled=\"false\"", "has-settled-header intro-fallback")
+            .doesNotContain("id=\"site-loader\"", "/assets/js/site-loader.js");
+        mockMvc.perform(get("/cmsmgmnt/dashboard"))
+            .andExpect(model().attribute("introEnabled", false));
+
+        mockMvc.perform(post("/cmsmgmnt/dashboard/intro").param("enabled", "true").param("variant", "CHIPS").with(csrf()))
+            .andExpect(redirectedUrl("/cmsmgmnt/dashboard"));
+        assertThat(portfolioService.isIntroEnabled()).isTrue();
+        assertThat(getPage(HttpClient.newHttpClient(), "/"))
+            .contains("data-intro-enabled=\"true\"", "id=\"site-loader\"");
+    }
+
+    @Test
+    @WithMockUser(username = "owner", roles = "OWNER")
+    void ownerCanSwitchBetweenOriginalAndChipIntros() throws Exception {
+        mockMvc.perform(post("/cmsmgmnt/dashboard/intro")
+                .param("enabled", "true").param("variant", "ORIGINAL").with(csrf()))
+            .andExpect(redirectedUrl("/cmsmgmnt/dashboard"));
+        mockMvc.perform(get("/cmsmgmnt/dashboard"))
+            .andExpect(model().attribute("introVariant", "original"));
+        assertThat(getPage(HttpClient.newHttpClient(), "/"))
+            .contains("data-intro-enabled=\"true\"", "data-intro-variant=\"original\"", "class=\"color-panel c1\"")
+            .doesNotContain("id=\"site-loader\"", "/assets/js/site-loader.js");
+
+        mockMvc.perform(post("/cmsmgmnt/dashboard/intro")
+                .param("enabled", "true").param("variant", "CHIPS").with(csrf()))
+            .andExpect(redirectedUrl("/cmsmgmnt/dashboard"));
+        assertThat(getPage(HttpClient.newHttpClient(), "/"))
+            .contains("data-intro-variant=\"chips\"", "id=\"site-loader\"");
+    }
+
+    @Test
+    @WithMockUser(roles = "OWNER")
+    void changingHomepageIntroRequiresCsrfAndValidInput() throws Exception {
+        mockMvc.perform(post("/cmsmgmnt/dashboard/intro").param("enabled", "true"))
+            .andExpect(status().isForbidden());
+        mockMvc.perform(post("/cmsmgmnt/dashboard/intro").param("enabled", "invalid").param("variant", "CHIPS").with(csrf()))
+            .andExpect(status().isBadRequest());
+        mockMvc.perform(post("/cmsmgmnt/dashboard/intro").param("variant", "invalid").with(csrf()))
+            .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void anonymousVisitorCannotChangeHomepageIntro() throws Exception {
+        mockMvc.perform(post("/cmsmgmnt/dashboard/intro").with(csrf()))
+            .andExpect(status().is3xxRedirection());
     }
 
     @Test
