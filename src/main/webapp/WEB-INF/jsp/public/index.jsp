@@ -8,9 +8,8 @@
     <style>
         .site-loader { position: fixed; inset: 0; z-index: 10000; display: grid; place-items: center; background: #000; transition: opacity .55s ease; }
         .site-loader.is-leaving { opacity: 0; pointer-events: none; }
-        .site-loader__gif { position: absolute; width: min(80vw, 90vh, 498px); height: auto; }
+        .site-loader__gif, .site-loader__static { position: absolute; width: 80px; height: 80px; object-fit: contain; }
         .site-loader__status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-        @media (min-width: 769px) { .site-loader__gif { width: min(80vw, 90vh, 250px); } }
     </style>
     <link rel="stylesheet" href="${ctx}/assets/css/style.css?v=21">
     <noscript><style>#site-loader { display: none; } body { overflow: auto; } #header, .header-bg { height: 75px; } .color-panel { display: none; } #logo { opacity: 1; width: 70px; height: 70px; left: 30px; transform: translate(0, -50%); } #nav-links, #main-content, .fade-up { opacity: 1; } #main-content { display: block; } .fade-up { transform: none; }</style></noscript>
@@ -18,7 +17,7 @@
 <body class="${introEnabled ? '' : 'has-settled-header intro-fallback'}" data-intro-enabled="${introEnabled}" data-intro-variant="${introVariant}">
     <c:if test="${introEnabled and introVariant eq 'chips'}">
         <div class="site-loader" id="site-loader" role="status"><span class="site-loader__status">Loading the portfolio</span></div>
-        <script src="${ctx}/assets/js/site-loader.js?v=5"></script>
+        <script src="${ctx}/assets/js/site-loader.js?v=6"></script>
     </c:if>
     <%@ include file="/WEB-INF/jsp/layout/public-header.jspf" %>
 

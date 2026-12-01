@@ -92,16 +92,22 @@ class PublicGalleryPageTests {
         mockMvc.perform(get("/assets/images/potato-chip.gif"))
             .andExpect(status().isOk())
             .andExpect(header().string("Content-Type", containsString("image/gif")));
+        mockMvc.perform(get("/assets/images/potato-chip-static.png"))
+            .andExpect(status().isOk())
+            .andExpect(header().string("Content-Type", containsString("image/png")));
         assertThat(mockMvc.perform(get("/assets/js/site-loader.js"))
             .andReturn().getResponse().getContentAsString())
             .contains("assets/images/potato-chip.gif")
+            .contains("assets/images/potato-chip-static.png")
+            .contains("prefers-reduced-motion")
             .doesNotContain("media1.tenor.com");
         mockMvc.perform(get("/"))
             .andExpect(header().string("Content-Security-Policy", containsString("https://media1.tenor.com")));
         assertThat(getPage(HttpClient.newHttpClient(), "/"))
             .contains("id=\"site-loader\"")
-            .contains("/assets/js/site-loader.js?v=5")
+            .contains("/assets/js/site-loader.js?v=6")
             .contains("href=\"/assets/css/style.css?v=21\"")
+            .contains("width: 80px; height: 80px;")
             .doesNotContain("site-loader__chip")
             .doesNotContain("onload=\"", "onerror=\"");
     }

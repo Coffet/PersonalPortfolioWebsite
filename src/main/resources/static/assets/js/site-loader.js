@@ -14,31 +14,55 @@
         else window.addEventListener('load', resolve, { once: true });
     });
 
+    const staticChipUrl = new URL('assets/images/potato-chip-static.png', document.baseURI).toString();
+
     const imageReady = new Promise((resolve) => {
-        if (reducedMotion || alreadyPlayed) {
+        if (alreadyPlayed) {
             resolve();
             return;
         }
-        const image = new Image();
-        image.className = 'site-loader__gif';
-        image.alt = '';
-        image.addEventListener('load', () => {
+        const append = (url, className) => {
+            const image = new Image();
+            image.className = className;
+            image.alt = '';
+            image.addEventListener('load', () => {
+                if (!leaving) {
+                    loader.appendChild(image);
+                }
+                resolve();
+            }, { once: true });
+            image.addEventListener('error', () => {
+                console.error('Unable to load the intro chip image.');
+                resolve();
+            }, { once: true });
+            image.src = url;
+        };
+
+        // Reduced motion gets the still chip, never the spinning GIF.
+        if (reducedMotion) {
+            append(staticChipUrl, 'site-loader__static');
+            return;
+        }
+
+        const gif = new Image();
+        gif.className = 'site-loader__gif';
+        gif.alt = '';
+        gif.addEventListener('load', () => {
             if (!leaving) {
-                loader.appendChild(image);
-                loader.classList.add('has-gif');
+                loader.appendChild(gif);
             }
             resolve();
         }, { once: true });
-        image.addEventListener('error', () => {
-            console.error('Unable to load the spinning chip GIF.');
-            resolve();
+        gif.addEventListener('error', () => {
+            console.warn('Spinning chip GIF unavailable; showing the static chip instead.');
+            append(staticChipUrl, 'site-loader__static');
         }, { once: true });
-        image.src = new URL('assets/images/potato-chip.gif', document.baseURI).toString();
+        gif.src = new URL('assets/images/potato-chip.gif', document.baseURI).toString();
     });
 
     const ready = pageReady.then(() => new Promise((resolve) => {
         const timeout = window.setTimeout(() => {
-            console.warn('The spinning chip GIF is taking too long to load.');
+            console.warn('The intro chip image is taking too long to load.');
             resolve();
         }, 4000);
         imageReady.then(() => {
