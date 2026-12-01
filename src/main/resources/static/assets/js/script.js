@@ -871,7 +871,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 duration: 1.5,
                 ease: 'power2.inOut'
             })
-            .to({}, { duration: 0.6 });
+            // Hold on the logo for a beat before it moves up into the header.
+            .to({}, { duration: 2 });
         } else {
             introTl.set(headerBg, { width: 0 })
             .set(colorPanels, { left: '100vw', width: '100vw' })

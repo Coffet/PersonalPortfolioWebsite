@@ -143,7 +143,7 @@
         <div class="footer-rule"></div>
         <div class="wrap footer-bar">
             <div class="footer-bar-left">
-                <span>Coft 穢 <span id="year">2026</span></span>
+                <span>Coft 蝛?<span id="year">2026</span></span>
                 <span>Made with care</span>
                 <span>Designed in Figma</span>
             </div>
@@ -188,6 +188,6 @@
     <script id="work-projects-data" type="application/json"><c:out value="${workProjectsJson}" escapeXml="false" /></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js" defer></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js" defer></script>
-    <script src="${ctx}/assets/js/script.js?v=13" defer></script>
+    <script src="${ctx}/assets/js/script.js?v=14" defer></script>
 </body>
 </html>
