@@ -2,6 +2,7 @@ document.addEventListener('DOMContentLoaded', () => {
     window.portfolioIntroStarted = true;
     const introEnabled = document.body.dataset.introEnabled === 'true';
     const introVariant = document.body.dataset.introVariant;
+    const introReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (introEnabled && introVariant === 'chips' && !window.portfolioLoader) {
         console.error('Unable to load the portfolio loader.');
         document.getElementById('site-loader')?.remove();
@@ -860,7 +861,7 @@ document.addEventListener('DOMContentLoaded', () => {
             }
 
             introTl.set(colorPanels, { display: "none" }, isMobile ? "+=0.2" : "+=1.0");
-        } else if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        } else if (introReducedMotion) {
             // Reduced motion: the chip still spins in the loader and fades out,
             // but the colour-panel panorama is skipped. The logo fades in first,
             // then the normal intro animation continues from the logo stage.
@@ -893,11 +894,13 @@ document.addEventListener('DOMContentLoaded', () => {
             .set(colorPanels, { display: "none" });
         }
 
+        // Reduced motion holds on the logo for the whole pause, then starts the
+        // header morph; the full intro still overlaps the pause with the morph.
         introTl.to(header, {
             height: headerHeight,
             duration: 1.2,
             ease: "power3.inOut"
-        }, "<")
+        }, introReducedMotion ? ">" : "<")
         .to(headerBg, {
             height: headerHeight,
             background: '#000000',
