@@ -800,23 +800,6 @@ document.addEventListener('DOMContentLoaded', () => {
         window.portfolioLoader?.remove();
         snapToTopbar();
         introFinished = true;
-    } else if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-        // Reduced motion keeps the spinning-chip loader and its fade-out, but
-        // skips the colour-panel panorama and header morph: let the chip spin,
-        // settle the page behind the loader, then fade the chip out to reveal
-        // the logo.
-        const loader = window.portfolioLoader;
-        const loaderReady = loader?.ready || Promise.resolve();
-        loaderReady
-            .then(() => (loader ? new Promise((resolve) => window.setTimeout(resolve, 3000)) : undefined))
-            .then(() => {
-                snapToTopbar();
-                return loader?.leave();
-            })
-            .then(() => {
-                introFinished = true;
-                markIntroPlayed();
-            });
     } else {
         introTl = gsap.timeline({
             paused: true,
@@ -877,6 +860,18 @@ document.addEventListener('DOMContentLoaded', () => {
             }
 
             introTl.set(colorPanels, { display: "none" }, isMobile ? "+=0.2" : "+=1.0");
+        } else if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            // Reduced motion: the chip still spins in the loader and fades out,
+            // but the colour-panel panorama is skipped. The logo fades in first,
+            // then the normal intro animation continues from the logo stage.
+            introTl.set(colorPanels, { display: 'none' })
+            .set(headerBg, { width: '100vw' })
+            .to(logo, {
+                opacity: 1,
+                duration: 1.5,
+                ease: 'power2.inOut'
+            })
+            .to({}, { duration: 0.6 });
         } else {
             introTl.set(headerBg, { width: 0 })
             .set(colorPanels, { left: '100vw', width: '100vw' })
