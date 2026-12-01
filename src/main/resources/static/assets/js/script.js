@@ -801,12 +801,22 @@ document.addEventListener('DOMContentLoaded', () => {
         snapToTopbar();
         introFinished = true;
     } else if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-        const loaderReady = window.portfolioLoader?.ready || Promise.resolve();
-        loaderReady.then(() => {
-            window.portfolioLoader?.remove();
-            snapToTopbar();
-            introFinished = true;
-        });
+        // Reduced motion keeps the spinning-chip loader and its fade-out, but
+        // skips the colour-panel panorama and header morph: let the chip spin,
+        // settle the page behind the loader, then fade the chip out to reveal
+        // the logo.
+        const loader = window.portfolioLoader;
+        const loaderReady = loader?.ready || Promise.resolve();
+        loaderReady
+            .then(() => (loader ? new Promise((resolve) => window.setTimeout(resolve, 3000)) : undefined))
+            .then(() => {
+                snapToTopbar();
+                return loader?.leave();
+            })
+            .then(() => {
+                introFinished = true;
+                markIntroPlayed();
+            });
     } else {
         introTl = gsap.timeline({
             paused: true,

@@ -1,4 +1,4 @@
-<%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
+﻿<%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
 <%@ taglib prefix="c" uri="jakarta.tags.core" %>
 <!DOCTYPE html>
 <html lang="en">
@@ -17,7 +17,7 @@
 <body class="${introEnabled ? '' : 'has-settled-header intro-fallback'}" data-intro-enabled="${introEnabled}" data-intro-variant="${introVariant}">
     <c:if test="${introEnabled and introVariant eq 'chips'}">
         <div class="site-loader" id="site-loader" role="status"><span class="site-loader__status">Loading the portfolio</span></div>
-        <script src="${ctx}/assets/js/site-loader.js?v=6"></script>
+        <script src="${ctx}/assets/js/site-loader.js?v=7"></script>
     </c:if>
     <%@ include file="/WEB-INF/jsp/layout/public-header.jspf" %>
 
@@ -53,7 +53,7 @@
                             <span class="social-user">@Coffet</span>
                             <!-- <span class="social-visit">Visit <span aria-hidden="true">&gt;</span></span> -->
                         
-                            <span class="social-visit">Visit <span aria-hidden="true">›</span> </span>
+                            <span class="social-visit">Visit <span aria-hidden="true">??/span> </span>
 
                         </a>
 
@@ -65,7 +65,7 @@
                             <span class="social-user">@thekccw</span>
 <!-- <span class="social-visit">Visit <span aria-hidden="true">&gt;</span></span> -->
                         
-                            <span class="social-visit">Visit <span aria-hidden="true">›</span> </span>                        </a>
+                            <span class="social-visit">Visit <span aria-hidden="true">??/span> </span>                        </a>
 
                         <a class="social-card" href="https://x.com/coftdo" target="_blank" rel="noopener noreferrer">
                             <span class="social-icon" aria-hidden="true">
@@ -75,7 +75,7 @@
                             <span class="social-user">@coftdo</span>
 <!-- <span class="social-visit">Visit <span aria-hidden="true">&gt;</span></span> -->
                         
-                            <span class="social-visit">Visit <span aria-hidden="true">›</span> </span>                        </a>
+                            <span class="social-visit">Visit <span aria-hidden="true">??/span> </span>                        </a>
 
                         <a class="social-card" href="mailto:KennyCCW@protonmail.com">
                             <span class="social-icon" aria-hidden="true">
@@ -85,7 +85,7 @@
                             <span class="social-user">KennyCCW@protonmail.com</span>
 <!-- <span class="social-visit">Visit <span aria-hidden="true">&gt;</span></span> -->
                         
-                            <span class="social-visit">Visit <span aria-hidden="true">›</span> </span>                        </a>
+                            <span class="social-visit">Visit <span aria-hidden="true">??/span> </span>                        </a>
                     </div>
                 </div>
             </div>
@@ -143,7 +143,7 @@
         <div class="footer-rule"></div>
         <div class="wrap footer-bar">
             <div class="footer-bar-left">
-                <span>Coft © <span id="year">2026</span></span>
+                <span>Coft 穢 <span id="year">2026</span></span>
                 <span>Made with care</span>
                 <span>Designed in Figma</span>
             </div>
@@ -188,6 +188,6 @@
     <script id="work-projects-data" type="application/json"><c:out value="${workProjectsJson}" escapeXml="false" /></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js" defer></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js" defer></script>
-    <script src="${ctx}/assets/js/script.js?v=11" defer></script>
+    <script src="${ctx}/assets/js/script.js?v=12" defer></script>
 </body>
 </html>

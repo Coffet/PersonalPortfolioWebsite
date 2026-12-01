@@ -1,6 +1,5 @@
 (() => {
     const loader = document.getElementById('site-loader');
-    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     let leaving = false;
     const playedVariant = sessionStorage.getItem('portfolioIntroAt');
     const alreadyPlayed = playedVariant === 'chips' || playedVariant === '1';
@@ -38,12 +37,8 @@
             image.src = url;
         };
 
-        // Reduced motion gets the still chip, never the spinning GIF.
-        if (reducedMotion) {
-            append(staticChipUrl, 'site-loader__static');
-            return;
-        }
-
+        // The chip always spins, even with prefers-reduced-motion: reduce; only
+        // the page-side panorama is skipped there (see script.js).
         const gif = new Image();
         gif.className = 'site-loader__gif';
         gif.alt = '';
@@ -85,7 +80,7 @@
             window.setTimeout(() => {
                 remove();
                 resolve();
-            }, reducedMotion ? 0 : 550);
+            }, 550);
         }),
         remove,
     };
