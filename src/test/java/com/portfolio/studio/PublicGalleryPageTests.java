@@ -109,7 +109,7 @@ class PublicGalleryPageTests {
         assertThat(getPage(HttpClient.newHttpClient(), "/"))
             .contains("id=\"site-loader\"")
             .contains("/assets/js/site-loader.js?v=7")
-            .contains("/assets/js/script.js?v=15")
+            .contains("/assets/js/script.js?v=16")
             .contains("href=\"/assets/css/style.css?v=21\"")
             .contains("width: 80px; height: 80px;")
             .doesNotContain("site-loader__chip")

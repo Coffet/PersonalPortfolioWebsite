@@ -35,6 +35,9 @@ document.addEventListener('DOMContentLoaded', () => {
     const statusInset = isMobile ? '16px' : '45px';
     const headerHeight = '75px';
     const logoSize = isMobile ? '70px' : '70px';
+    // Mobile always gets the simplified chip -> logo sequence; desktop keeps the
+    // full panorama intro unless reduced motion is requested.
+    const chipIntroSimplified = isMobile || introReducedMotion;
 
     const setIntroHeight = () => {
         if (window.innerWidth > 768) return;
@@ -861,10 +864,11 @@ document.addEventListener('DOMContentLoaded', () => {
             }
 
             introTl.set(colorPanels, { display: "none" }, isMobile ? "+=0.2" : "+=1.0");
-        } else if (introReducedMotion) {
-            // Reduced motion: the chip still spins in the loader and fades out,
-            // but the colour-panel panorama is skipped. The logo fades in first,
-            // then the normal intro animation continues from the logo stage.
+        } else if (chipIntroSimplified) {
+            // Simplified intro (mobile always, desktop under reduced motion):
+            // the chip spins in the loader and fades out, the logo fades in and
+            // holds for a beat, then the normal intro animation continues from
+            // the logo stage. The colour-panel panorama is skipped.
             introTl.set(colorPanels, { display: 'none' })
             .set(headerBg, { width: '100vw' })
             .to(logo, {
@@ -894,13 +898,13 @@ document.addEventListener('DOMContentLoaded', () => {
             .set(colorPanels, { display: "none" });
         }
 
-        // Reduced motion holds on the logo for the whole pause, then starts the
-        // header morph; the full intro still overlaps the pause with the morph.
+        // The simplified intro holds on the logo for the whole pause, then starts
+        // the header morph; the full panorama intro overlaps the pause instead.
         introTl.to(header, {
             height: headerHeight,
             duration: 1.2,
             ease: "power3.inOut"
-        }, introReducedMotion ? ">" : "<")
+        }, chipIntroSimplified ? ">" : "<")
         .to(headerBg, {
             height: headerHeight,
             background: '#000000',
