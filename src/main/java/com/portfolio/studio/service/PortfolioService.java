@@ -43,13 +43,13 @@ public class PortfolioService {
     private static final DateTimeFormatter SQL_TIMESTAMP = DateTimeFormatter.ISO_LOCAL_DATE_TIME;
 
     private final JdbcTemplate jdbcTemplate;
-    private final MediaStorageService mediaStorageService;
+    private final StorageService mediaStorageService;
     private final PasswordEncoder passwordEncoder;
     private final PortfolioProperties portfolioProperties;
 
     public PortfolioService(
         JdbcTemplate jdbcTemplate,
-        MediaStorageService mediaStorageService,
+        StorageService mediaStorageService,
         PasswordEncoder passwordEncoder,
         PortfolioProperties portfolioProperties
     ) {
@@ -716,7 +716,7 @@ public class PortfolioService {
     }
 
     private void appendProjectMedia(long projectId, List<ProjectMedia> existingMedia, MultipartFile[] files, String projectTitle, String folder) {
-        List<MediaStorageService.StoredFile> storedFiles = mediaStorageService.storeAll(files, folder);
+        List<StorageService.StoredFile> storedFiles = mediaStorageService.storeAll(files, folder);
         if (storedFiles.isEmpty()) {
             return;
         }
@@ -724,7 +724,7 @@ public class PortfolioService {
         int order = existingMedia.stream().mapToInt(ProjectMedia::getMediaOrder).max().orElse(-1) + 1;
         boolean hasCover = existingMedia.stream().anyMatch(ProjectMedia::isCover);
         int added = 0;
-        for (MediaStorageService.StoredFile storedFile : storedFiles) {
+        for (StorageService.StoredFile storedFile : storedFiles) {
             jdbcTemplate.update(
                 """
                     INSERT INTO project_media (project_id, file_path, alt_text, media_order, is_cover, original_filename)
@@ -743,7 +743,7 @@ public class PortfolioService {
     }
 
     private void appendGalleryMedia(long galleryEntryId, List<GalleryMedia> existingMedia, MultipartFile[] files, String title) {
-        List<MediaStorageService.StoredFile> storedFiles = mediaStorageService.storeAll(files, "gallery");
+        List<StorageService.StoredFile> storedFiles = mediaStorageService.storeAll(files, "gallery");
         if (storedFiles.isEmpty()) {
             return;
         }
@@ -751,7 +751,7 @@ public class PortfolioService {
         int order = existingMedia.stream().mapToInt(GalleryMedia::getMediaOrder).max().orElse(-1) + 1;
         boolean hasCover = existingMedia.stream().anyMatch(GalleryMedia::isCover);
         int added = 0;
-        for (MediaStorageService.StoredFile storedFile : storedFiles) {
+        for (StorageService.StoredFile storedFile : storedFiles) {
             jdbcTemplate.update(
                 """
                     INSERT INTO gallery_media (gallery_entry_id, file_path, alt_text, media_order, is_cover, original_filename)

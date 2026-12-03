@@ -3,3 +3,26 @@
 # Do not reuse these values on the live server.
 portfolio.seed.owner.username=local-dev
 portfolio.seed.owner.password=local-password
+
+# Optional S3-compatible object store (off unless enabled AND bucket/credentials/(endpoint or region) are set).
+# Works with AWS S3, Cloudflare R2, Backblaze B2, MinIO, etc.
+# New uploads prefer S3; if S3 is down, the same key falls back to local disk.
+# Public URLs stay /uploads/...
+# portfolio.storage.s3.enabled=true
+# portfolio.storage.s3.endpoint=https://127.0.0.1:9000
+# portfolio.storage.s3.region=us-east-1
+# portfolio.storage.s3.bucket=portfolio-uploads
+# portfolio.storage.s3.access-key=
+# portfolio.storage.s3.secret-key=
+# Optional key prefix inside the bucket:
+# portfolio.storage.s3.key-prefix=
+# Set false for AWS S3 virtual-hosted-style buckets if preferred; true for MinIO/R2/B2:
+# portfolio.storage.s3.path-style-access=true
+# Set false if the bucket already exists and the token lacks s3:CreateBucket:
+# portfolio.storage.s3.auto-create-bucket=true
+# Optional X.509 cert path for self-signed MinIO TLS:
+# portfolio.storage.s3.trust-cert=
+# One-shot migration: copy disk -> S3, keep disk. Turn off after the run.
+# portfolio.storage.s3.migrate=true
+# After verifying gallery/work/blog, restore storage/uploads if renamed, then delete matching disk copies. Then turn off.
+# portfolio.storage.s3.delete-local-after-verify=true

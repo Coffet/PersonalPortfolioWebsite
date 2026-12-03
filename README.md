@@ -58,10 +58,11 @@ CMS  (/cmsmgmnt)     CRUD + image upload
 12. [Make the VPS and host](#make-the-vps-and-host) (bootstrap **or** [manual install](#4b-manual-setup-if-bootstrap-did-not-work))
 13. [If you already have a server](#if-you-already-have-a-server) ([maintenance mode](#temporarily-serve-forefront-while-java-is-stopped))
 14. [Host env on this VPS](#host-env-on-this-vps)
-15. [What you should do](#what-you-should-do)
-16. [What you should not do](#what-you-should-not-do)
-17. [Troubleshooting](#troubleshooting)
-18. [Notes](#notes)
+15. [Opt-in S3-compatible storage](#opt-in-s3-compatible-storage) (external S3/R2/B2 **or** [local/VPS MinIO](#vps-local-minio))
+16. [What you should do](#what-you-should-do)
+17. [What you should not do](#what-you-should-not-do)
+18. [Troubleshooting](#troubleshooting)
+19. [Notes](#notes)
 
 ---
 
@@ -74,6 +75,7 @@ CMS  (/cmsmgmnt)     CRUD + image upload
 | **Make a new VPS** and host the site            | [Make the VPS and host](#make-the-vps-and-host) (start at step 1)                                 |
 | The VPS already exists — only ship a new build | [If you already have a server](#if-you-already-have-a-server)                                     |
 | Stop Java for an update / show a held page     | [docs/MAINTENANCE.md](docs/MAINTENANCE.md) (one-command toggle)                                   |
+| Turn on S3-compatible storage (optional)       | [Opt-in S3-compatible storage](#opt-in-s3-compatible-storage) — AWS S3 / R2 / B2 / MinIO          |
 
 You can develop forever without a server. A VPS is only for putting [a domain](https://coft.moe) (or your domain) on the public internet.
 
@@ -198,6 +200,10 @@ PersonalPortfolioWebsite/
 │   ├── apache.htaccess                     Old static-site leftover; nginx is live
 │   ├── portfolio.service                   systemd *template*
 │   ├── portfolio.env.example               Placeholders — not a real password
+│   ├── bootstrap-minio.sh                  Optional localhost MinIO
+│   ├── provision-minio-app.sh              Bucket + scoped app user
+│   ├── minio.service                       127.0.0.1:9000 only
+│   ├── minio.env.example                   MinIO root — provisioning only
 │   ├── remote-release.sh                   Atomic WAR swap
 │   └── sudoers-deploy
 ├── storage/                                Appears when you run locally; gitignored
@@ -285,7 +291,8 @@ flowchart LR
 ```
 
 - Public pages **read**. They do not write the database or the upload folder.
-- CMS **writes**. Images on disk. Rows in SQLite.
+- CMS **writes**. Images on disk by default (`LocalDiskObjectStore`). Rows in SQLite.
+- **Opt-in S3-compatible storage** (`S3ObjectStore` via AWS SDK v2) can store media in AWS S3, Cloudflare R2, Backblaze B2, or MinIO. SQLite paths stay `/uploads/...` and `UploadController` serves them (disk first, then S3) with immutable cache headers. Off until you turn it on. How: [Opt-in S3-compatible storage](#opt-in-s3-compatible-storage).
 - Flyway creates tables on first start (`V1__init_schema.sql`).
 - The owner account is created **only when** `cms_users` **is empty**.
 - Only **published** projects / gallery / posts appear on the public site.
@@ -956,6 +963,7 @@ Sign in to the CMS with the pair **you** put in the unit, not anything from this
 | Host env       | `systemctl cat portfolio` or `nano /etc/systemd/system/portfolio.service`             |
 | WAR + database | `sudo -u deploy -i` then `cd /home/deploy/portfolio-app`                              |
 | Logs           | `journalctl -u portfolio -n 80 --no-pager`                                            |
+| Optional MinIO | `journalctl -u minio -n 40 --no-pager` · `/etc/minio.env` · `/etc/minio-app.env`      |
 | Held pages     | `/var/www/forefront` + `/var/www/unpaid`; switch with [docs/MAINTENANCE.md](docs/MAINTENANCE.md) |
 | Certbot        | There isn’t one. Stop looking.                                                       |
 
@@ -1102,6 +1110,80 @@ A **new** VPS from bootstrap may still have `/etc/portfolio.env`. Either switch 
 
 ---
 
+## Opt-in S3-compatible storage
+
+Off by default. Clone, test, and host on local disk (`storage/uploads`) with no extra service and no extra credentials.
+
+When enabled:
+
+- File operations go through `StorageService` (`MediaStorageService`) backed by pluggable `ObjectStore` implementations (`LocalDiskObjectStore` and `S3ObjectStore` via AWS SDK v2).
+- Works with **AWS S3**, **Cloudflare R2**, **Backblaze B2**, **MinIO**, or any S3-compatible endpoint.
+- New CMS uploads prefer S3. If S3 is unreachable at upload time, Java writes the same object key to local disk so the save still succeeds under the same `/uploads/...` path.
+- If the bucket cannot be verified at startup, Java logs a warning and continues running with local-disk fallback instead of refusing to start.
+- **Private bucket + `/uploads/**` proxy:** Buckets stay private (`s3:GetObject` / `PutObject` / `DeleteObject` only). SQLite and JSP views keep using `/uploads/...` paths, and `UploadController` serves them (local disk first, then S3 on a disk miss) with `Cache-Control: public, max-age=31536000, immutable` so nginx/Cloudflare and browsers cache them cleanly without changing CSP or JSP templates.
+- Custom endpoints (`endpoint`) require **HTTPS**. Plaintext `http://` is rejected, including `127.0.0.1`. For self-signed local MinIO, set `trust-cert` to the PEM certificate path.
+
+Two one-shot migration switches. Turn each on, restart Java **once**, then turn it back off:
+
+| Switch | What it does |
+| ------ | ------------ |
+| `migrate` | Copy local disk → S3 (skips keys already in S3). Keeps local files. |
+| `delete-local-after-verify` | Delete a local disk file only when S3 has matching SHA-256 bytes. |
+
+Do not run `delete-local-after-verify` until you have checked gallery, work, and blog. If you renamed `storage/uploads` to prove S3 is serving, **restore it first**.
+
+### External S3 provider (AWS S3, Cloudflare R2, Backblaze B2)
+
+Set these in gitignored `application-local.properties` (local) or systemd `Environment=` / `/etc/portfolio.env` (VPS):
+
+- `PORTFOLIO_STORAGE_S3_ENABLED=true`
+- `PORTFOLIO_STORAGE_S3_BUCKET` — your bucket name
+- `PORTFOLIO_STORAGE_S3_ACCESS_KEY` / `PORTFOLIO_STORAGE_S3_SECRET_KEY` — scoped read/write keys for that bucket
+- `PORTFOLIO_STORAGE_S3_REGION` — AWS region (e.g. `ap-southeast-1`), `auto` for R2, or `us-east-1`
+- `PORTFOLIO_STORAGE_S3_ENDPOINT` — provider HTTPS endpoint (required for R2/B2/MinIO; leave blank for standard AWS S3)
+- `PORTFOLIO_STORAGE_S3_PATH_STYLE_ACCESS` — `true` (default, works with R2/B2/MinIO) or `false` (AWS S3 virtual-hosted style)
+- `PORTFOLIO_STORAGE_S3_AUTO_CREATE_BUCKET` — set `false` if your token is bucket-scoped without `s3:CreateBucket`
+- `PORTFOLIO_STORAGE_S3_KEY_PREFIX` — optional folder prefix inside a shared bucket
+
+### Local PC (MinIO or external S3)
+
+Details also live in `[docs/LOCAL_CHECK.md](docs/LOCAL_CHECK.md)` §15.
+
+1. Open gitignored `application-local.properties` (see `application-local.properties.example`).
+2. Set `portfolio.storage.s3.enabled=true`, bucket, credentials, region, and (if non-AWS) `https://` endpoint (plus `trust-cert` for self-signed MinIO).
+3. Restart Java (`spring-boot:run`). Sign in at `/cmsmgmnt` and upload an image.
+4. To migrate existing disk files: set `portfolio.storage.s3.migrate=true`, restart once, then set it back to `false`.
+5. Optional verification: rename `storage/uploads` (or point `upload-root` at an empty temp folder) and reload `/gallery`, `/`, and `/blog`. Then **restore** `storage/uploads` before running `delete-local-after-verify=true`.
+
+### VPS (local MinIO)
+
+If you prefer self-hosted MinIO on the same VPS (`127.0.0.1:9000` only, after shipping a WAR with this code):
+
+1. As **root**, run:
+
+```bash
+sudo bash deploy/bootstrap-minio.sh
+```
+
+2. Edit `/etc/minio.env` (mode `600`), replace `change-me`, then start MinIO:
+
+```bash
+systemctl start minio
+systemctl status minio
+```
+
+3. Create the bucket and scoped app credentials (never put `MINIO_ROOT_*` in portfolio env):
+
+```bash
+sudo bash deploy/provision-minio-app.sh
+```
+
+4. Add the printed values from `/etc/minio-app.env` to `/etc/systemd/system/portfolio.service` (or `/etc/portfolio.env`):
+   `PORTFOLIO_STORAGE_S3_ENABLED=true`, `PORTFOLIO_STORAGE_S3_ENDPOINT=https://127.0.0.1:9000`, `PORTFOLIO_STORAGE_S3_TRUST_CERT=/etc/minio/certs/public.crt`, `PORTFOLIO_STORAGE_S3_ACCESS_KEY`, `PORTFOLIO_STORAGE_S3_SECRET_KEY`, `PORTFOLIO_STORAGE_S3_BUCKET`, `PORTFOLIO_STORAGE_S3_MIGRATE=false`, `PORTFOLIO_STORAGE_S3_DELETE_LOCAL_AFTER_VERIFY=false`.
+5. `systemctl daemon-reload && systemctl restart portfolio`. Test a new upload, run `MIGRATE=true` once (then back to `false`), verify the site, then optionally run `DELETE_LOCAL_AFTER_VERIFY=true` once (then back to `false`).
+
+---
+
 ## What you should do
 
 From first clone to a public site:
@@ -1114,6 +1196,7 @@ From first clone to a public site:
 6. Keep `8080` off the public firewall. nginx is the door.
 7. After `cms_users` has a row, the password manager is the login. The unit is not.
 8. Back up `storage/` if you care about content.
+9. S3-compatible storage is optional (`Opt-in S3-compatible storage`). Never put MinIO root keys in portfolio env, and never commit S3 keys to git.
 
 ---
 
@@ -1127,6 +1210,8 @@ From first clone to a public site:
 | Commit`.env`, `application-local.properties`, `portfolio.db`, keys | Secrets and data.                                                                                            |
 | `git pull` into `/var/www`                                         | Publishes a Maven tree. Site dies.                                                                           |
 | Open port`8080` on ufw                                             | Java is loopback-only.                                                                                       |
+| Open port `9000` or `9001` on ufw                                   | Local MinIO stays on `127.0.0.1`. Java is the only public image path.                                        |
+| Set `delete-local-after-verify` before verifying pages              | Migrate first (`migrate`), verify gallery/work/blog, then delete.                                            |
 | Leave bootstrap`change-me` as the live CMS password                | Same as shipping a default login.                                                                            |
 | Assume`/etc/portfolio.env` exists on coft.moe                      | It does not. Env is in the unit.                                                                             |
 | Start Java on an empty DB with no seed                             | No owner.                                                                                                    |
@@ -1197,6 +1282,15 @@ You are not on `http://localhost:8080` from `PortfolioStudioApplication`.
 **Locked out of CMS**
 Five failures → ~15 minute lock. Wait, or clear `locked_until` in SQLite on a machine you own.
 
+**S3: Java starts, uploads still land on disk**
+`enabled` is false, or bucket / keys / (endpoint or region) are missing. Local file is `application-local.properties`; VPS is `systemctl cat portfolio`. If those are set and the log warns S3 is unreachable, local-disk fallback is working. Fix connectivity, then run `migrate=true` once to copy fallback files.
+
+**S3: Java fails to start with “not fully configured”**
+`migrate` or `delete-local-after-verify` is `true`, but S3 is not fully configured. Turn the flag off, or complete bucket / credentials / target.
+
+**S3: I turned on delete and nothing was removed**
+You still have `storage/uploads` renamed or a temporary `upload-root`. Restore the real folder first; delete only removes files whose SHA-256 matches S3.
+
 ---
 
 ## Notes
@@ -1205,6 +1299,7 @@ Five failures → ~15 minute lock. Wait, or clear `locked_until` in SQLite on a 
 - `deploy/apache.htaccess` is leftover. nginx serves production.
 - `/actuator` exists. Do not advertise it.
 - Server Java memory: `-Xms256m` (start) and `-Xmx768m` (max heap). Explained under [Make the VPS](#make-the-vps-and-host).
+- Opt-in S3-compatible storage is off by default ([Opt-in S3-compatible storage](#opt-in-s3-compatible-storage)). Local MinIO stays on `127.0.0.1`.
 - More: `[docs/LOCAL_CHECK.md](docs/LOCAL_CHECK.md)` (dev inspect) · `[deploy/](deploy/)` (VPS scripts)
 
 Built to be read file-by-file in IntelliJ. One owner. One WAR. No surprise deploys. No password in git.

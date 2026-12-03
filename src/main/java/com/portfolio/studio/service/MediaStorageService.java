@@ -3,25 +3,32 @@ package com.portfolio.studio.service;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.io.InputStream;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.Paths;
-import java.nio.file.StandardCopyOption;
 import java.util.List;
 import java.util.Locale;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
 import javax.imageio.ImageIO;
 
-import com.portfolio.studio.config.PortfolioProperties;
+import com.portfolio.studio.storage.LocalDiskObjectStore;
+import com.portfolio.studio.storage.ObjectKeyValidator;
+import com.portfolio.studio.storage.S3ObjectStore;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 import org.springframework.web.multipart.MultipartFile;
 
+/**
+ * Default {@link StorageService} routing validated CMS uploads to S3 when configured,
+ * with automatic fallback to local disk.
+ */
 @Service
-public class MediaStorageService {
+public class MediaStorageService implements StorageService {
 
+    private static final Logger log = LoggerFactory.getLogger(MediaStorageService.class);
     private static final Set<String> ALLOWED_EXTENSIONS = Set.of("png", "jpg", "jpeg", "webp", "gif");
     private static final Set<String> ALLOWED_CONTENT_TYPES = Set.of(
         "image/png",
@@ -30,12 +37,18 @@ public class MediaStorageService {
         "image/gif"
     );
 
-    private final Path uploadRoot;
+    private final LocalDiskObjectStore localDiskObjectStore;
+    private final S3ObjectStore s3ObjectStore;
 
-    public MediaStorageService(PortfolioProperties portfolioProperties) {
-        this.uploadRoot = Paths.get(portfolioProperties.getStorage().getUploadRoot()).toAbsolutePath().normalize();
+    public MediaStorageService(
+        LocalDiskObjectStore localDiskObjectStore,
+        ObjectProvider<S3ObjectStore> s3ObjectStoreProvider
+    ) {
+        this.localDiskObjectStore = localDiskObjectStore;
+        this.s3ObjectStore = s3ObjectStoreProvider.getIfAvailable();
     }
 
+    @Override
     public StoredFile store(MultipartFile file, String folder) {
         if (file == null || file.isEmpty()) {
             throw new IllegalArgumentException("Please choose an image to upload.");
@@ -51,42 +64,48 @@ public class MediaStorageService {
 
         validateImage(file);
 
-        try {
-            Path targetFolder = uploadRoot.resolve(folder).normalize();
-            Files.createDirectories(targetFolder);
-            String storedFilename = UUID.randomUUID() + "." + extension;
-            Path storedPath = targetFolder.resolve(storedFilename).normalize();
-            if (!storedPath.startsWith(targetFolder)) {
-                throw new IllegalArgumentException("Invalid upload target.");
-            }
+        String storedFilename = UUID.randomUUID() + "." + extension;
+        String key = ObjectKeyValidator.requireValid(folder + "/" + storedFilename);
 
+        if (s3ObjectStore != null) {
             try (InputStream inputStream = file.getInputStream()) {
-                Files.copy(inputStream, storedPath, StandardCopyOption.REPLACE_EXISTING);
+                s3ObjectStore.put(key, inputStream, file.getSize(), contentType);
+                return new StoredFile("/uploads/" + key, originalFilename);
+            } catch (IOException exception) {
+                log.warn("S3 put failed for {}; storing on local disk instead.", key, exception);
             }
+        }
 
-            String publicPath = "/uploads/" + folder + "/" + storedFilename;
-            return new StoredFile(publicPath, originalFilename);
+        try (InputStream inputStream = file.getInputStream()) {
+            localDiskObjectStore.put(key, inputStream, file.getSize(), contentType);
         } catch (IOException exception) {
             throw new IllegalStateException("Unable to store image file.", exception);
         }
+
+        return new StoredFile("/uploads/" + key, originalFilename);
     }
 
+    @Override
     public void deleteIfPresent(String publicPath) {
         if (!StringUtils.hasText(publicPath) || !publicPath.startsWith("/uploads/")) {
             return;
         }
 
+        Optional<String> key = ObjectKeyValidator.parse(publicPath.substring("/uploads/".length()));
+        if (key.isEmpty()) {
+            return;
+        }
         try {
-            String relative = publicPath.substring("/uploads/".length()).replace("/", java.io.File.separator);
-            Path filePath = uploadRoot.resolve(relative).normalize();
-            if (filePath.startsWith(uploadRoot)) {
-                Files.deleteIfExists(filePath);
+            if (s3ObjectStore != null) {
+                s3ObjectStore.deleteIfPresent(key.get());
             }
-        } catch (IOException ignored) {
-            // A missing file should not block content deletion.
+            localDiskObjectStore.deleteIfPresent(key.get());
+        } catch (IOException exception) {
+            throw new IllegalStateException("Unable to delete image file.", exception);
         }
     }
 
+    @Override
     public List<StoredFile> storeAll(MultipartFile[] files, String folder) {
         if (files == null || files.length == 0) {
             return List.of();
@@ -115,8 +134,5 @@ public class MediaStorageService {
             return "";
         }
         return filename.substring(lastDot + 1).toLowerCase(Locale.ROOT);
-    }
-
-    public record StoredFile(String publicPath, String originalFilename) {
     }
 }

@@ -10,8 +10,8 @@ import com.portfolio.studio.model.BlogPost;
 import com.portfolio.studio.model.GalleryEntry;
 import com.portfolio.studio.model.IntroVariant;
 import com.portfolio.studio.model.Project;
-import com.portfolio.studio.service.MediaStorageService;
 import com.portfolio.studio.service.PortfolioService;
+import com.portfolio.studio.service.StorageService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.AnonymousAuthenticationToken;
@@ -50,11 +50,11 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 public class StudioController {
 
     private final PortfolioService portfolioService;
-    private final MediaStorageService mediaStorageService;
+    private final StorageService storageService;
 
-    public StudioController(PortfolioService portfolioService, MediaStorageService mediaStorageService) {
+    public StudioController(PortfolioService portfolioService, StorageService storageService) {
         this.portfolioService = portfolioService;
-        this.mediaStorageService = mediaStorageService;
+        this.storageService = storageService;
     }
 
     @GetMapping("/cmsmgmnt/sign-in")
@@ -282,7 +282,7 @@ public class StudioController {
     @PostMapping("/cmsmgmnt/media/upload")
     public ResponseEntity<Map<String, String>> uploadInlineImage(@RequestParam("file") MultipartFile file) {
         try {
-            MediaStorageService.StoredFile stored = mediaStorageService.store(file, "blog");
+            StorageService.StoredFile stored = storageService.store(file, "blog");
             return ResponseEntity.ok(Map.of("url", stored.publicPath()));
         } catch (IllegalArgumentException | IllegalStateException exception) {
             return ResponseEntity.badRequest().body(Map.of("error", exception.getMessage()));

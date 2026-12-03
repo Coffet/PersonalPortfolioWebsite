@@ -20,14 +20,7 @@ public class WebConfig implements WebMvcConfigurer {
 
     @Override
     public void addResourceHandlers(ResourceHandlerRegistry registry) {
-        Path uploadRoot = Paths.get(portfolioProperties.getStorage().getUploadRoot()).toAbsolutePath().normalize();
-        String location = uploadRoot.toUri().toString();
-        // Filenames are UUIDs, so a long immutable cache is safe and avoids re-downloading
-        // the same picture when the gallery viewer opens.
-        registry.addResourceHandler("/uploads/**")
-            .addResourceLocations(location)
-            .setCacheControl(CacheControl.maxAge(Duration.ofDays(365)).cachePublic().immutable());
-
+        // /uploads/** is served by UploadController (local disk + optional S3 object store).
         // The CV lives outside the WAR (storage/cv) so it can be replaced without a rebuild.
         // Served at the root so the URL is just domain/Chow_Cheuk_Wai_CV_AcaCert.pdf.
         Path cvRoot = Paths.get(portfolioProperties.getStorage().getCvRoot()).toAbsolutePath().normalize();
