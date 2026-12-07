@@ -11,7 +11,7 @@
         .site-loader__gif, .site-loader__static { position: absolute; width: 80px; height: 80px; object-fit: contain; }
         .site-loader__status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
     </style>
-    <link rel="stylesheet" href="${ctx}/assets/css/style.css?v=30">
+    <link rel="stylesheet" href="${ctx}/assets/css/style.css?v=31">
     <noscript><style>#site-loader { display: none; } body { overflow: auto; } #header, .header-bg { height: 75px; } .color-panel { display: none; } #logo { opacity: 1; width: 70px; height: 70px; left: 30px; transform: translate(0, -50%); } #nav-links, #main-content, .fade-up { opacity: 1; } #main-content { display: block; } .fade-up { transform: none; }</style></noscript>
 </head>
 <body class="${introEnabled ? '' : 'has-settled-header intro-fallback'}" data-intro-enabled="${introEnabled}" data-intro-variant="${introVariant}">

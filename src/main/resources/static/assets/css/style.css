@@ -657,12 +657,6 @@ body.has-settled-header #nav-links {
 .social-card:hover .social-visit,
 .social-card:focus-visible .social-visit {
     color: var(--accent);
-    transform: translateX(5px);
-}
-
-.social-card:hover .social-visit__arrow,
-.social-card:focus-visible .social-visit__arrow {
-    transform: translate(2px, -0.4px);
 }
 
 .social-card:hover .social-icon {

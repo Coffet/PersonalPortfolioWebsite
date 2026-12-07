@@ -110,7 +110,7 @@ class PublicGalleryPageTests {
             .contains("id=\"site-loader\"")
             .contains("/assets/js/site-loader.js?v=7")
             .contains("/assets/js/script.js?v=16")
-            .contains("href=\"/assets/css/style.css?v=30\"")
+            .contains("href=\"/assets/css/style.css?v=31\"")
             .contains("width: 80px; height: 80px;")
             .doesNotContain("site-loader__chip")
             .doesNotContain("onload=\"", "onerror=\"");
