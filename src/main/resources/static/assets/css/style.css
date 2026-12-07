@@ -37,7 +37,7 @@
     --section-space: clamp(5.5rem, 8vw, 9rem);
     --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
 
-    /* Animation Color Panels — dynamically updated by JS */
+    /* Animation Color Panels ??dynamically updated by JS */
     --c1: oklch(0.70 0.15 250);
     --c2: oklch(0.70 0.15 300);
     --c3: oklch(0.70 0.15 350);
@@ -638,9 +638,29 @@ body.has-settled-header #nav-links {
         opacity 0.3s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.social-card:hover .social-visit {
+.social-visit__arrow {
+    display: inline-block;
+    width: 0.41em;
+    height: 0.73em;
+    margin-left: 1px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.3;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    transform: translateY(-0.4px);
+    transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.social-card:hover .social-visit,
+.social-card:focus-visible .social-visit {
     color: var(--accent);
     transform: translateX(5px);
+}
+
+.social-card:hover .social-visit__arrow,
+.social-card:focus-visible .social-visit__arrow {
+    transform: translate(2px, -0.4px);
 }
 
 .social-card:hover .social-icon {
@@ -676,7 +696,7 @@ body.has-settled-header #nav-links {
 }
 
 .about-copy {
-    /* Figma: left column ~595px (wrap 1280 − 685 end gap), rest empty */
+    /* Figma: left column ~595px (wrap 1280 ??685 end gap), rest empty */
     max-width: min(28rem, 100%);
 }
 
@@ -1696,6 +1716,7 @@ body.modal-open {
     .social-card,
     .work-card,
     .social-visit,
+    .social-visit__arrow,
     .work-link,
     .work-modal,
     .work-modal__dialog,

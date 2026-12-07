@@ -11,7 +11,7 @@
         .site-loader__gif, .site-loader__static { position: absolute; width: 80px; height: 80px; object-fit: contain; }
         .site-loader__status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
     </style>
-    <link rel="stylesheet" href="${ctx}/assets/css/style.css?v=21">
+    <link rel="stylesheet" href="${ctx}/assets/css/style.css?v=28">
     <noscript><style>#site-loader { display: none; } body { overflow: auto; } #header, .header-bg { height: 75px; } .color-panel { display: none; } #logo { opacity: 1; width: 70px; height: 70px; left: 30px; transform: translate(0, -50%); } #nav-links, #main-content, .fade-up { opacity: 1; } #main-content { display: block; } .fade-up { transform: none; }</style></noscript>
 </head>
 <body class="${introEnabled ? '' : 'has-settled-header intro-fallback'}" data-intro-enabled="${introEnabled}" data-intro-variant="${introVariant}">
@@ -51,10 +51,7 @@
                             </span>
                             <span class="social-name">Github</span>
                             <span class="social-user">@Coffet</span>
-                            <!-- <span class="social-visit">Visit <span aria-hidden="true">&gt;</span></span> -->
-                        
-                            <span class="social-visit">Visit <span aria-hidden="true">??/span> </span>
-
+                            <span class="social-visit">Visit <svg class="social-visit__arrow" viewBox="0 0 6 12" aria-hidden="true" focusable="false"><path d="M1 1.4 4.6 6 1 10.6" /></svg></span>
                         </a>
 
                         <a class="social-card" href="https://discordapp.com/users/971666916525621258" target="_blank" rel="noopener noreferrer">
@@ -63,9 +60,8 @@
                             </span>
                             <span class="social-name">Discord</span>
                             <span class="social-user">@thekccw</span>
-<!-- <span class="social-visit">Visit <span aria-hidden="true">&gt;</span></span> -->
-                        
-                            <span class="social-visit">Visit <span aria-hidden="true">??/span> </span>                        </a>
+                            <span class="social-visit">Visit <svg class="social-visit__arrow" viewBox="0 0 6 12" aria-hidden="true" focusable="false"><path d="M1 1.4 4.6 6 1 10.6" /></svg></span>
+                        </a>
 
                         <a class="social-card" href="https://x.com/coftdo" target="_blank" rel="noopener noreferrer">
                             <span class="social-icon" aria-hidden="true">
@@ -73,9 +69,8 @@
                             </span>
                             <span class="social-name">X</span>
                             <span class="social-user">@coftdo</span>
-<!-- <span class="social-visit">Visit <span aria-hidden="true">&gt;</span></span> -->
-                        
-                            <span class="social-visit">Visit <span aria-hidden="true">??/span> </span>                        </a>
+                            <span class="social-visit">Visit <svg class="social-visit__arrow" viewBox="0 0 6 12" aria-hidden="true" focusable="false"><path d="M1 1.4 4.6 6 1 10.6" /></svg></span>
+                        </a>
 
                         <a class="social-card" href="mailto:KennyCCW@protonmail.com">
                             <span class="social-icon" aria-hidden="true">
@@ -83,9 +78,8 @@
                             </span>
                             <span class="social-name">Email</span>
                             <span class="social-user">KennyCCW@protonmail.com</span>
-<!-- <span class="social-visit">Visit <span aria-hidden="true">&gt;</span></span> -->
-                        
-                            <span class="social-visit">Visit <span aria-hidden="true">??/span> </span>                        </a>
+                            <span class="social-visit">Visit <svg class="social-visit__arrow" viewBox="0 0 6 12" aria-hidden="true" focusable="false"><path d="M1 1.4 4.6 6 1 10.6" /></svg></span>
+                        </a>
                     </div>
                 </div>
             </div>
@@ -143,7 +137,7 @@
         <div class="footer-rule"></div>
         <div class="wrap footer-bar">
             <div class="footer-bar-left">
-                <span>Coft ??<span id="year">2026</span></span>
+                <span>Coft &copy; <span id="year">2026</span></span>
                 <span>Made with care</span>
                 <span>Designed in Figma</span>
             </div>
