@@ -11,7 +11,7 @@
         .site-loader__gif, .site-loader__static { position: absolute; width: 80px; height: 80px; object-fit: contain; }
         .site-loader__status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
     </style>
-    <link rel="stylesheet" href="${ctx}/assets/css/style.css?v=28">
+    <link rel="stylesheet" href="${ctx}/assets/css/style.css?v=30">
     <noscript><style>#site-loader { display: none; } body { overflow: auto; } #header, .header-bg { height: 75px; } .color-panel { display: none; } #logo { opacity: 1; width: 70px; height: 70px; left: 30px; transform: translate(0, -50%); } #nav-links, #main-content, .fade-up { opacity: 1; } #main-content { display: block; } .fade-up { transform: none; }</style></noscript>
 </head>
 <body class="${introEnabled ? '' : 'has-settled-header intro-fallback'}" data-intro-enabled="${introEnabled}" data-intro-variant="${introVariant}">
@@ -77,7 +77,7 @@
                                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/></svg>
                             </span>
                             <span class="social-name">Email</span>
-                            <span class="social-user">KennyCCW@protonmail.com</span>
+                            <span class="social-user">KennyCCW@<wbr>protonmail.com</span>
                             <span class="social-visit">Visit <svg class="social-visit__arrow" viewBox="0 0 6 12" aria-hidden="true" focusable="false"><path d="M1 1.4 4.6 6 1 10.6" /></svg></span>
                         </a>
                     </div>

@@ -505,7 +505,7 @@ body.has-settled-header #nav-links {
 
 .social-card {
     display: grid;
-    grid-template-columns: 1fr auto;
+    grid-template-columns: minmax(0, 1fr) auto;
     grid-template-rows: auto 1fr auto auto;
     align-items: start;
     min-height: 168px;
@@ -618,6 +618,7 @@ body.has-settled-header #nav-links {
     font-size: 13px;
     color: var(--text-muted);
     line-height: 1.4;
+    overflow-wrap: break-word;
     transition:
         transform 0.42s cubic-bezier(0.22, 1, 0.36, 1),
         color 0.42s cubic-bezier(0.22, 1, 0.36, 1);
@@ -631,6 +632,7 @@ body.has-settled-header #nav-links {
     padding-top: 0;
     font-family: var(--font);
     font-size: 13px;
+    white-space: nowrap;
     color: #c8c8c8;
     transition:
         color 0.3s cubic-bezier(0.22, 1, 0.36, 1),
@@ -1618,7 +1620,6 @@ body.modal-open {
     }
 
     .social-user {
-        overflow-wrap: anywhere;
         word-break: break-word;
         font-size: 12px;
     }
