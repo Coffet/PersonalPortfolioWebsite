@@ -413,13 +413,13 @@ document.addEventListener('DOMContentLoaded', () => {
             prev.type = 'button';
             prev.className = 'work-lightbox__nav work-lightbox__nav--prev';
             prev.setAttribute('aria-label', 'Previous image');
-            prev.innerHTML = '<span aria-hidden="true">‹</span>';
+            prev.innerHTML = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3 5 8l5 5" /></svg>';
 
             const next = document.createElement('button');
             next.type = 'button';
             next.className = 'work-lightbox__nav work-lightbox__nav--next';
             next.setAttribute('aria-label', 'Next image');
-            next.innerHTML = '<span aria-hidden="true">›</span>';
+            next.innerHTML = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3l5 5-5 5" /></svg>';
 
             const count = document.createElement('div');
             count.className = 'work-lightbox__count';
@@ -428,7 +428,7 @@ document.addEventListener('DOMContentLoaded', () => {
             close.type = 'button';
             close.className = 'work-lightbox__close';
             close.setAttribute('aria-label', 'Close image viewer');
-            close.innerHTML = '<span aria-hidden="true">×</span>';
+            close.innerHTML = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" /></svg>';
 
             const closeLightbox = () => {
                 if (!lightbox.isOpen) return;
